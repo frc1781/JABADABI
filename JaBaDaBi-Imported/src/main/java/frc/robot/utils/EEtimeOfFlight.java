@@ -1,0 +1,36 @@
+package frc.robot.utils;
+
+import com.playingwithfusion.TimeOfFlight;
+import org.wpilib.system.Timer;
+
+//Problem with reporting invalid times for one cycle even though really valid
+public class EEtimeOfFlight {
+    private Timer timeTOFInvalid;
+    public TimeOfFlight tof;
+    public EEtimeOfFlight(int id, double frequency) {
+      tof = new TimeOfFlight(id);
+      tof.setRangingMode(TimeOfFlight.RangingMode.Short, frequency);
+      timeTOFInvalid = new Timer();
+    }
+
+    public double getRange() {
+        return tof.getRange();
+    }
+
+    public boolean isRangeValidRegularCheck() {
+        if (tof.isRangeValid()) {
+            timeTOFInvalid.reset();
+        }
+        else {
+            if (!timeTOFInvalid.isRunning()) {
+                timeTOFInvalid.start();
+            }
+        }
+
+        return !(timeTOFInvalid.get() > 0.2);  //only false if have been getting invalid times for more than 200 milliseconds
+    }
+
+    public TimeOfFlight getTOF() {
+        return tof;
+    }
+}

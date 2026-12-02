@@ -1,0 +1,57 @@
+package frc.robot.subsystems;
+
+import java.util.function.DoubleSupplier;
+
+import org.littletonrobotics.junction.Logger;
+
+import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
+import com.ctre.phoenix6.configs.MotorOutputConfigs;
+import com.ctre.phoenix6.configs.TalonFXConfiguration;
+import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.signals.InvertedValue;
+import com.ctre.phoenix6.signals.NeutralModeValue;
+
+import org.wpilib.command2.Command;
+import org.wpilib.command2.InstantCommand;
+import org.wpilib.command2.RunCommand;
+import org.wpilib.command2.SubsystemBase;
+import frc.robot.Constants;
+
+public class Loader extends SubsystemBase {
+
+    private TalonFX motor;
+    private TalonFXConfiguration loaderConfig;
+    private double motorPower;
+
+    public Loader() {
+        motor = new TalonFX(Constants.Loader.MOTOR_CAN_ID);
+
+        loaderConfig = new TalonFXConfiguration()
+                .withCurrentLimits(new CurrentLimitsConfigs().withStatorCurrentLimit(40))
+                .withMotorOutput(new MotorOutputConfigs()
+                        .withNeutralMode(NeutralModeValue.Coast)
+                        .withInverted(InvertedValue.CounterClockwise_Positive));
+
+        motor.getConfigurator().apply(loaderConfig);
+        Logger.recordOutput(getName() + "/currentCommand", "notStarted");    
+    }
+
+    public void periodic() {
+        motor.set(motorPower);
+        Logger.recordOutput("Loader/dutyCycle", motor.getDutyCycle().getValueAsDouble());
+    }
+
+    public Command runLoader(DoubleSupplier setPoint) {
+        return new RunCommand(() -> {
+            Logger.recordOutput(getName() + "/currentCommand", "runLoader");
+            motorPower = setPoint.getAsDouble();
+        }, this);
+    }
+
+    public Command idle() {
+        return new InstantCommand(() -> {
+            Logger.recordOutput(getName() + "/currentCommand", "idle");
+            motorPower = 0;
+        }, this);
+    }
+}

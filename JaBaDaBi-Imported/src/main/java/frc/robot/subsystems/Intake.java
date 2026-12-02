@@ -1,0 +1,74 @@
+package frc.robot.subsystems;
+
+import java.util.function.DoubleSupplier;
+
+import org.littletonrobotics.junction.Logger;
+
+import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
+import com.ctre.phoenix6.configs.MotorOutputConfigs;
+import com.ctre.phoenix6.configs.TalonFXConfiguration;
+import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.signals.NeutralModeValue;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.InstantCommand;
+import org.wpilib.command2.RunCommand;
+import org.wpilib.command2.SubsystemBase;
+import frc.robot.Constants;
+
+public class Intake extends SubsystemBase {
+  private TalonFX intakeMotor;
+  private TalonFXConfiguration intakeMotorConfig;
+  public double intakeMotorPower;
+
+  public Intake() {
+    intakeMotor = new TalonFX(Constants.Intake.INTAKE_MOTOR_CAN_ID);
+
+    intakeMotorConfig = new TalonFXConfiguration()
+        .withCurrentLimits(new CurrentLimitsConfigs().withStatorCurrentLimit(40))
+        .withMotorOutput(new MotorOutputConfigs()
+            .withNeutralMode(NeutralModeValue.Coast));
+    intakeMotor.getConfigurator().apply(intakeMotorConfig);
+
+    intakeMotorPower = 0;
+    Logger.recordOutput(getName() + "/currentCommand", "notStarted");    
+  }
+
+  @Override
+  public void periodic() {
+    Logger.recordOutput(getName() + "/Intake/position", intakeMotor.getPosition().getValueAsDouble());
+    Logger.recordOutput(getName() + "/Intake/velocity", intakeMotor.getVelocity().getValueAsDouble());
+    Logger.recordOutput(getName() + "/Intake/voltage", intakeMotor.getMotorVoltage().getValueAsDouble());
+    Logger.recordOutput(getName() + "/Intake/dutycycle", intakeMotor.getDutyCycle().getValueAsDouble());
+    Logger.recordOutput(getName() + "/Intake/motorPower", intakeMotorPower);
+
+    intakeMotor.set(intakeMotorPower);
+  }
+
+  public Command idle() {
+    return new InstantCommand(() -> {
+      intakeMotorPower = 0;
+      Logger.recordOutput(getName() + "/currentCommand", "idle");
+    }, this);
+  }
+
+  public Command intake() {
+    return new RunCommand(() -> {
+      intakeMotorPower = 1.0;
+      Logger.recordOutput(getName() + "/currentCommand", "runningIntake at: " + intakeMotorPower);
+    }, this);
+  }
+
+  public Command reject() {
+    return new RunCommand(() -> {
+      intakeMotorPower = -1.0;
+      Logger.recordOutput(getName() + "/currentCommand", "runningIntake at: " + intakeMotorPower);
+    }, this);
+  }
+
+
+  public void setIntake(double setPoint) {
+    intakeMotorPower = setPoint;
+  }
+
+  
+}

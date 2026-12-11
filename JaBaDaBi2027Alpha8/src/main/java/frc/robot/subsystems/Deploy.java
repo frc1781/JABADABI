@@ -23,6 +23,8 @@ import org.wpilib.command2.FunctionalCommand;
 import org.wpilib.command2.InstantCommand;
 import org.wpilib.command2.RunCommand;
 import org.wpilib.command2.SubsystemBase;
+import org.wpilib.hardware.bus.CANPort;
+
 import frc.robot.Constants;
 import frc.robot.utils.EEUtil;
 
@@ -36,7 +38,10 @@ public class Deploy extends SubsystemBase {
   public double collectorTarget;
 
   public Deploy() {
-    deployMotor = new SparkMax(Constants.Deploy.DEPLOY_MOTOR_CAN_ID, MotorType.kBrushless);
+    deployMotor = new SparkMax(
+      CANPort.CAN_D0,
+      Constants.Deploy.DEPLOY_MOTOR_CAN_ID, 
+      MotorType.kBrushless);
 
     deployMotorConfig = new SparkMaxConfig();
     deployMotorConfig.idleMode(IdleMode.kBrake);

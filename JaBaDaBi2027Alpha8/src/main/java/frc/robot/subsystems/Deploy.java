@@ -60,21 +60,21 @@ public class Deploy extends SubsystemBase {
 
     @Override
   public void periodic() {
-    Logger.recordOutput(getName() + "/Deploy/relativeEncoder", deployMotor.getEncoder().getPosition());
-    Logger.recordOutput(getName() + "/Deploy/absoluteEncoderPosition", absoluteEncoder.getPosition());
-    Logger.recordOutput(getName() + "/Deploy/velocity", absoluteEncoder.getVelocity());
-    Logger.recordOutput(getName() + "/Deploy/voltage", deployMotor.getBusVoltage() * deployMotor.getAppliedOutput());
+    Logger.recordOutput(getName() + "/Deploy/relativeEncoder", deployMotor.getEncoder().getPosition().get());
+    Logger.recordOutput(getName() + "/Deploy/absoluteEncoderPosition", absoluteEncoder.getPosition().get());
+    Logger.recordOutput(getName() + "/Deploy/velocity", absoluteEncoder.getVelocity().get());
+    Logger.recordOutput(getName() + "/Deploy/voltage", deployMotor.getBusVoltage().get() * deployMotor.getAppliedOutput().get());
     Logger.recordOutput(getName() + "/Deploy/collectorTarget", collectorTarget);
-    Logger.recordOutput(getName() + "/Deploy/convertedCurrentPositionRadians", radiansFromRotation(absoluteEncoder.getPosition()));
+    Logger.recordOutput(getName() + "/Deploy/convertedCurrentPositionRadians", radiansFromRotation(absoluteEncoder.getPosition().get()));
     Logger.recordOutput(getName() + "/Deploy/convertedTargetPositionRadians", radiansFromRotation(collectorTarget));
-    Logger.recordOutput(getName() + "/Deploy/dutycycle", deployMotor.getAppliedOutput());
-    Logger.recordOutput(getName() + "/Deploy/current", deployMotor.getOutputCurrent());
+    Logger.recordOutput(getName() + "/Deploy/dutycycle", deployMotor.getAppliedOutput().get());
+    Logger.recordOutput(getName() + "/Deploy/current", deployMotor.getOutputCurrent().get());
 
     deployMotorPower = EEUtil.clamp(-0.8, 0.8, 
-    -Constants.Deploy.G * Math.sin(radiansFromRotation(absoluteEncoder.getPosition())) + 
-      pidController.calculate(radiansFromRotation(absoluteEncoder.getPosition()), radiansFromRotation(collectorTarget)));
+    -Constants.Deploy.G * Math.sin(radiansFromRotation(absoluteEncoder.getPosition().get())) + 
+      pidController.calculate(radiansFromRotation(absoluteEncoder.getPosition().get()), radiansFromRotation(collectorTarget)));
 
-    if (Math.abs(collectorTarget - Constants.Deploy.COLLECT_SET_POINT) < 0.05 && Math.abs(absoluteEncoder.getPosition() - Constants.Deploy.COLLECT_SET_POINT) < 0.05) {
+    if (Math.abs(collectorTarget - Constants.Deploy.COLLECT_SET_POINT) < 0.05 && Math.abs(absoluteEncoder.getPosition().get() - Constants.Deploy.COLLECT_SET_POINT) < 0.05) {
       deployMotorPower = -0.075;
     }
     //NEGATIVE IS GOING DOWN, POSITIVE IS UP

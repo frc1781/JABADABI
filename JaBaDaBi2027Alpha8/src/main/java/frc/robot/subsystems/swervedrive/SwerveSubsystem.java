@@ -26,6 +26,7 @@ import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveDriveKinematics;
 import org.wpilib.math.trajectory.Trajectory;
 import org.wpilib.math.util.Units;
+import org.wpilib.smartdashboard.Field2d;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.driverstation.Alliance;
@@ -72,7 +73,9 @@ public class SwerveSubsystem extends SubsystemBase {
   public ChassisVelocities initialChassisVelocities;
   public ChassisVelocities finalChassisVelocities;
   public double fuelTimeOfFlight = 0.0;
-
+  // Add this field to your SwerveSubsystem class (replaces swerveDrive.field)
+  private final Field2d field = new Field2d()
+;
   /**
    * Initialize {@link SwerveDrive} with the directory provided.
    *
@@ -114,8 +117,6 @@ public class SwerveSubsystem extends SubsystemBase {
   //   // RobotModeTriggers.autonomous().onTrue(Commands.runOnce(this::zeroGyroWithAlliance));
   // }
 
-
-
 public SwerveSubsystem(File directory) {
   boolean blueAlliance = true;
   Pose2d startingPose = blueAlliance
@@ -147,21 +148,26 @@ public SwerveSubsystem(File directory) {
   setupPathPlanner();
 }
 
-
   /**
    * Construct the swerve drive.
    *
    * @param driveCfg      SwerveDriveConfiguration for the swerve.
    * @param controllerCfg Swerve Controller.
    */
-  public SwerveSubsystem(SwerveDriveConfiguration driveCfg, SwerveControllerConfiguration controllerCfg) {
-    swerveDrive = new SwerveDrive(driveCfg, controllerCfg, Constants.MAX_SPEED,
-        new Pose2d(new Translation2d(Meter.of(2), Meter.of(0)), Rotation2d.fromDegrees(0)));
-  }
+public SwerveSubsystem(SwerveDriveConfig driveCfg) {
+  driveCfg
+      .withSubsystem(this)
+      .withStartingPose(new Pose2d(new Translation2d(Meters.of(2), Meters.of(0)), Rotation2d.fromDegrees(0)))
+      .withMaximumChassisSpeed(
+          MetersPerSecond.of(Constants.MAX_SPEED),
+          RotationsPerSecond.of(1.5)); // Replace 1.5 with your max angular speed
+
+  swerveDrive = new SwerveDrive(driveCfg);
+}
 
   public void setupVision() {
     if (Constants.USING_VISION == Constants.Vision.PHOTON_VISION) {
-      vision = new Vision(swerveDrive::getPose, swerveDrive.field);
+      vision = new Vision(swerveDrive::getPose, field);
     }
     if (Constants.USING_VISION == Constants.Vision.LIMELIGHT_VISION) {
       // WIP Limelight

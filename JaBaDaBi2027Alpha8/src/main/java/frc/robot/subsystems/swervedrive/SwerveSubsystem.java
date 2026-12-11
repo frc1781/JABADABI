@@ -174,23 +174,26 @@ public SwerveSubsystem(SwerveDriveConfig driveCfg) {
     }
   }
 
-  @Override
-  public void periodic() {
-    // When vision is enabled we must manually update odometry in SwerveDrive
-    if (visionDriveTest) {
-      swerveDrive.updateOdometry();
-      if (Constants.USING_VISION == Constants.Vision.PHOTON_VISION) {
-        vision.updatePoseEstimation(swerveDrive);
-      }
+@Override
+public void periodic() {
+  swerveDrive.updateTelemetry();
+  field.setRobotPose(swerveDrive.getPose());
+
+  if (visionDriveTest) {
+    if (Constants.USING_VISION == Constants.Vision.PHOTON_VISION) {
+      //vision.updatePoseEstimation(swerveDrive); TEMP COMMENT OUT KVR
     }
-
-    finalChassisVelocities = driveWithAimbot();
-
   }
 
-  @Override
-  public void simulationPeriodic() {
-  }
+  finalChassisVelocities = driveWithAimbot();
+}
+
+@Override
+public void simulationPeriodic() {
+  // Advances YAMS swerve physics simulation when running in sim
+  swerveDrive.simIterate();
+}
+
 
   public void setupPathPlanner() {
     // Load the RobotConfig from the GUI settings. You should probably

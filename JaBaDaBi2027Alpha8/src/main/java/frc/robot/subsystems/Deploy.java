@@ -79,7 +79,7 @@ public class Deploy extends SubsystemBase {
     }
     //NEGATIVE IS GOING DOWN, POSITIVE IS UP
 
-    deployMotor.set(deployMotorPower);
+    deployMotor.setThrottle(deployMotorPower);
   }
 
    public Command idle() {

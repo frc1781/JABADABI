@@ -5,7 +5,7 @@
 package frc.robot.subsystems.swervedrive;
 
 import static org.wpilib.units.Units.Meter;
-
+import static org.wpilib.units.Units.DegreesPerSecond;
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.commands.PathPlannerAuto;
 import com.pathplanner.lib.commands.PathfindingCommand;
@@ -24,6 +24,7 @@ import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveDriveKinematics;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.math.trajectory.Trajectory;
 import org.wpilib.math.util.Units;
 import org.wpilib.smartdashboard.Field2d;
@@ -58,6 +59,7 @@ import yams.commands2.config.SwerveDriveConfig;
 import yams.commands2.swerve.SwerveDrive;
 import yams.commands2.swerve.SwerveInputStream;
 import yams.core.mechanisms.swerve.SwerveModule;
+import yams.core.motorcontrollers.enums.MotorMode;
 import yams.core.telemetry.enums.TelemetryVerbosity;
 
   // Required 2027 Imports
@@ -145,7 +147,7 @@ public SwerveSubsystem(File directory) {
   if (visionDriveTest) {
     setupVision();
   }
-  setupPathPlanner();
+  //setupPathPlanner();
 }
 
   /**
@@ -194,89 +196,86 @@ public void simulationPeriodic() {
   swerveDrive.simIterate();
 }
 
+  // public void setupPathPlanner() {
+  //   // Load the RobotConfig from the GUI settings. You should probably
+  //   // store this in your Constants file
+  //   RobotConfig config;
+  //   try {
+  //     config = RobotConfig.fromGUISettings();
 
-  public void setupPathPlanner() {
-    // Load the RobotConfig from the GUI settings. You should probably
-    // store this in your Constants file
-    RobotConfig config;
-    try {
-      config = RobotConfig.fromGUISettings();
+  //     final boolean enableFeedforward = true;
+  //     // Configure AutoBuilder last
+  //     AutoBuilder.configure(
+  //         this::getPose,
+  //         // Robot pose supplier
+  //         this::resetOdometry,
+  //         // Method to reset odometry (will be called if your auto has a starting pose)
+  //         this::getRobotVelocity,
+  //         // ChassisVelocities supplier. MUST BE ROBOT RELATIVE
+  //         (speedsRobotRelative, moduleFeedForwards) -> {
+  //           if (enableFeedforward) {
+  //             swerveDrive.drive(
+  //                 speedsRobotRelative,
+  //                 swerveDrive.kinematics.toSwerveModuleStates(speedsRobotRelative),
+  //                 moduleFeedForwards.linearForces());
+  //           } else {
+  //             swerveDrive.setChassisVelocities(speedsRobotRelative);
+  //           }
+  //         },
+  //         // Method that will drive the robot given ROBOT RELATIVE ChassisVelocities. Also
+  //         // optionally outputs individual module feedforwards
+  //         new PPHolonomicDriveController(
+  //             // PPHolonomicController is the built in path following controller for holonomic
+  //             // drive trains
+  //             new PIDConstants(5.0, 0.0, 0.0),
+  //             // Translation PID constants
+  //             new PIDConstants(5.0, 0.0, 0.0)
+  //         // Rotation PID constants
+  //         ),
+  //         config,
+  //         // The robot configuration
+  //         () -> {
+  //           // Boolean supplier that controls when the path will be mirrored for the red
+  //           // alliance
+  //           // This will flip the path being followed to the red side of the field.
+  //           // THE ORIGIN WILL REMAIN ON THE BLUE SIDE
 
-      final boolean enableFeedforward = true;
-      // Configure AutoBuilder last
-      AutoBuilder.configure(
-          this::getPose,
-          // Robot pose supplier
-          this::resetOdometry,
-          // Method to reset odometry (will be called if your auto has a starting pose)
-          this::getRobotVelocity,
-          // ChassisVelocities supplier. MUST BE ROBOT RELATIVE
-          (speedsRobotRelative, moduleFeedForwards) -> {
-            if (enableFeedforward) {
-              swerveDrive.drive(
-                  speedsRobotRelative,
-                  swerveDrive.kinematics.toSwerveModuleStates(speedsRobotRelative),
-                  moduleFeedForwards.linearForces());
-            } else {
-              swerveDrive.setChassisVelocities(speedsRobotRelative);
-            }
-          },
-          // Method that will drive the robot given ROBOT RELATIVE ChassisVelocities. Also
-          // optionally outputs individual module feedforwards
-          new PPHolonomicDriveController(
-              // PPHolonomicController is the built in path following controller for holonomic
-              // drive trains
-              new PIDConstants(5.0, 0.0, 0.0),
-              // Translation PID constants
-              new PIDConstants(5.0, 0.0, 0.0)
-          // Rotation PID constants
-          ),
-          config,
-          // The robot configuration
-          () -> {
-            // Boolean supplier that controls when the path will be mirrored for the red
-            // alliance
-            // This will flip the path being followed to the red side of the field.
-            // THE ORIGIN WILL REMAIN ON THE BLUE SIDE
+  //           var alliance = MatchState.getAlliance();
+  //           if (alliance.isPresent()) {
+  //             return alliance.get() == Alliance.RED;
+  //           }
+  //           return false;
+  //         },
+  //         this
+  //     );
 
-            var alliance = MatchState.getAlliance();
-            if (alliance.isPresent()) {
-              return alliance.get() == Alliance.RED;
-            }
-            return false;
-          },
-          this
-      // Reference to this subsystem to set requirements
-      );
+  //   } catch (Exception e) {
+  //     e.printStackTrace();
+  //   }
 
-    } catch (Exception e) {
-      // Handle exception as needed
-      e.printStackTrace();
-    }
-
-    // Preload PathPlanner Path finding
-    // IF USING CUSTOM PATHFINDER ADD BEFORE THIS LINE
-    PathfindingCommand.warmupCommand().schedule();
-  }
+  //   // Preload PathPlanner Path finding
+  //   // IF USING CUSTOM PATHFINDER ADD BEFORE THIS LINE
+  //   PathfindingCommand.warmupCommand().schedule();
+  // }
 
   /**
    * Aim the robot at the target returned by PhotonVision.
    *
    * @return A {@link Command} which will run the alignment.
    */
-  public Command aimAtTarget(Cameras camera) {
-    return run(() -> {
-      Optional<PhotonPipelineResult> resultO = camera.getBestResult();
-      if (resultO.isPresent()) {
-        var result = resultO.get();
-        if (result.hasTargets()) {
-          // Not sure if this will work, more math may be required.
-          drive(getTargetSpeeds(0, 0, Rotation2d.fromDegrees(result.getBestTarget().getYaw())));
+  // public Command aimAtTarget(Cameras camera) {
+  //   return run(() -> {
+  //     Optional<PhotonPipelineResult> resultO = camera.getBestResult();
+  //     if (resultO.isPresent()) {
+  //       var result = resultO.get();
+  //       if (result.hasTargets()) {
+  //         // Not sure if this will work, more math may be required.
+  //         drive(getTargetSpeeds(0, 0, Rotation2d.fromDegrees(result.getBestTarget().getYaw())));
 
-        }
-      }
-    });
-  }
+  //       }
+  //     }
+  //   });
+  // }
 
   /**
    * Get the path follower with events.
@@ -296,15 +295,15 @@ public void simulationPeriodic() {
    * @param pose Target {@link Pose2d} to go to.
    * @return PathFinding command
    */
-  public Command driveToPose(Pose2d pose) {
-    // Create the constraints to use while pathfinding
-    PathConstraints constraints = new PathConstraints(
-        swerveDrive.getMaximumChassisVelocity(), 4.0,
-        swerveDrive.getMaximumChassisAngularVelocity(), Units.degreesToRadians(720));
+  // public Command driveToPose(Pose2d pose) {
+  //   // Create the constraints to use while pathfinding
+  //   PathConstraints constraints = new PathConstraints(
+  //       swerveDrive.getMaximumChassisVelocity(), 4.0,
+  //       swerveDrive.getMaximumChassisAngularVelocity(), Units.degreesToRadians(720));
 
-    // Since AutoBuilder is configured, we can use it to build pathfinding commands
-    return AutoBuilder.pathfindToPose(pose, constraints, org.wpilib.units.Units.MetersPerSecond.of(0));
-  }
+  //   // Since AutoBuilder is configured, we can use it to build pathfinding commands
+  //   return AutoBuilder.pathfindToPose(pose, constraints, org.wpilib.units.Units.MetersPerSecond.of(0));
+  // }
 
   /**
    * Drive with {@link SwerveSetpointGenerator} from 254, implemented by
@@ -316,30 +315,30 @@ public void simulationPeriodic() {
    * @throws IOException    If the PathPlanner GUI settings is invalid
    * @throws ParseException If PathPlanner GUI settings is nonexistent.
    */
-  private Command driveWithSetpointGenerator(Supplier<ChassisVelocities> robotRelativeChassisSpeed)
-      throws IOException, ParseException {
-    SwerveSetpointGenerator setpointGenerator = new SwerveSetpointGenerator(RobotConfig.fromGUISettings(),
-        swerveDrive.getMaximumChassisAngularVelocity());
-    AtomicReference<SwerveSetpoint> prevSetpoint = new AtomicReference<>(
-        new SwerveSetpoint(swerveDrive.getRobotVelocity(),
-            swerveDrive.getStates(),
-            DriveFeedforwards.zeros(swerveDrive.getModules().length)));
-    AtomicReference<Double> previousTime = new AtomicReference<>();
+  // private Command driveWithSetpointGenerator(Supplier<ChassisVelocities> robotRelativeChassisSpeed)
+  //     throws IOException, ParseException {
+  //   SwerveSetpointGenerator setpointGenerator = new SwerveSetpointGenerator(RobotConfig.fromGUISettings(),
+  //       swerveDrive.getMaximumChassisAngularVelocity());
+  //   AtomicReference<SwerveSetpoint> prevSetpoint = new AtomicReference<>(
+  //       new SwerveSetpoint(swerveDrive.getRobotVelocity(),
+  //           swerveDrive.getStates(),
+  //           DriveFeedforwards.zeros(swerveDrive.getModules().length)));
+  //   AtomicReference<Double> previousTime = new AtomicReference<>();
 
-    return startRun(() -> previousTime.set(Timer.getTimestamp()),
-        () -> {
-          double newTime = Timer.getTimestamp();
-          SwerveSetpoint newSetpoint = setpointGenerator.generateSetpoint(prevSetpoint.get(),
-              robotRelativeChassisSpeed.get(),
-              newTime - previousTime.get());
-          swerveDrive.drive(newSetpoint.robotRelativeSpeeds(),
-              newSetpoint.moduleStates(),
-              newSetpoint.feedforwards().linearForces());
-          prevSetpoint.set(newSetpoint);
-          previousTime.set(newTime);
+  //   return startRun(() -> previousTime.set(Timer.getTimestamp()),
+  //       () -> {
+  //         double newTime = Timer.getTimestamp();
+  //         SwerveSetpoint newSetpoint = setpointGenerator.generateSetpoint(prevSetpoint.get(),
+  //             robotRelativeChassisSpeed.get(),
+  //             newTime - previousTime.get());
+  //         swerveDrive.drive(newSetpoint.robotRelativeSpeeds(),
+  //             newSetpoint.moduleStates(),
+  //             newSetpoint.feedforwards().linearForces());
+  //         prevSetpoint.set(newSetpoint);
+  //         previousTime.set(newTime);
 
-        });
-  }
+  //       });
+  // }
 
   /**
    * Drive with 254's Setpoint generator; port written by PathPlanner.
@@ -347,54 +346,54 @@ public void simulationPeriodic() {
    * @param fieldRelativeSpeeds Field-Relative {@link ChassisVelocities}
    * @return Command to drive the robot using the setpoint generator.
    */
-  public Command driveWithSetpointGeneratorFieldRelative(Supplier<ChassisVelocities> fieldRelativeSpeeds) {
-    try {
-      return driveWithSetpointGenerator(() -> {
-        return ChassisVelocities.fromFieldRelativeSpeeds(fieldRelativeSpeeds.get(), getHeading());
+  // public Command driveWithSetpointGeneratorFieldRelative(Supplier<ChassisVelocities> fieldRelativeSpeeds) {
+  //   try {
+  //     return driveWithSetpointGenerator(() -> {
+  //       return ChassisVelocities.fromFieldRelativeSpeeds(fieldRelativeSpeeds.get(), getHeading());
 
-      });
-    } catch (Exception e) {
-      DriverStationErrors.reportError(e.toString(), true);
-    }
-    return Commands.none();
+  //     });
+  //   } catch (Exception e) {
+  //     DriverStationErrors.reportError(e.toString(), true);
+  //   }
+  //   return Commands.none();
 
-  }
+  // }
 
   /**
    * Command to characterize the robot drive motors using SysId
    *
    * @return SysId Drive Command
    */
-  public Command sysIdDriveMotorCommand() {
-    return SwerveDriveTest.generateSysIdCommand(
-        SwerveDriveTest.setDriveSysIdRoutine(
-            new Config(),
-            this, swerveDrive, 12, true),
-        3.0, 5.0, 3.0);
-  }
+  // public Command sysIdDriveMotorCommand() {
+  //   return SwerveDriveTest.generateSysIdCommand(
+  //       SwerveDriveTest.setDriveSysIdRoutine(
+  //           new Config(),
+  //           this, swerveDrive, 12, true),
+  //       3.0, 5.0, 3.0);
+  // }
 
   /**
    * Command to characterize the robot angle motors using SysId
    *
    * @return SysId Angle Command
    */
-  public Command sysIdAngleMotorCommand() {
-    return SwerveDriveTest.generateSysIdCommand(
-        SwerveDriveTest.setAngleSysIdRoutine(
-            new Config(),
-            this, swerveDrive),
-        3.0, 5.0, 3.0);
-  }
+  // public Command sysIdAngleMotorCommand() {
+  //   return SwerveDriveTest.generateSysIdCommand(
+  //       SwerveDriveTest.setAngleSysIdRoutine(
+  //           new Config(),
+  //           this, swerveDrive),
+  //       3.0, 5.0, 3.0);
+  // }
 
   /**
    * Returns a Command that centers the modules of the SwerveDrive subsystem.
    *
    * @return a Command that centers the modules of the SwerveDrive subsystem
    */
-  public Command centerModulesCommand() {
-    return run(() -> Arrays.asList(swerveDrive.getModules())
-        .forEach(it -> it.setAngle(0.0)));
-  }
+  // public Command centerModulesCommand() {
+  //   return run(() -> Arrays.asList(swerveDrive.getModules())
+  //       .forEach(it -> it.setAngle(0.0)));
+  // }
 
   /**
    * Returns a Command that drives the swerve drive to a specific distance at a
@@ -419,9 +418,9 @@ public void simulationPeriodic() {
    * @param kV the velocity gain of the feedforward
    * @param kA the acceleration gain of the feedforward
    */
-  public void replaceSwerveModuleFeedforward(double kS, double kV, double kA) {
-    swerveDrive.replaceSwerveModuleFeedforward(new SimpleMotorFeedforward(kS, kV, kA));
-  }
+  // public void replaceSwerveModuleFeedforward(double kS, double kV, double kA) {
+  //   swerveDrive.replaceSwerveModuleFeedforward(new SimpleMotorFeedforward(kS, kV, kA));
+  // }
 
   /**
    * Command to drive the robot using translative values and heading as angular
@@ -435,49 +434,27 @@ public void simulationPeriodic() {
    *                         smoother controls.
    * @return Drive command.
    */
-  public Command driveCommand(DoubleSupplier translationX, DoubleSupplier translationY,
-      DoubleSupplier angularRotationX) {
-    return run(() -> {
-      // Make the robot move
-      swerveDrive.drive(SwerveMath.scaleTranslation(new Translation2d(
-          translationX.getAsDouble() * swerveDrive.getMaximumChassisVelocity(),
-          translationY.getAsDouble() * swerveDrive.getMaximumChassisVelocity()), 0.8),
-          Math.pow(angularRotationX.getAsDouble(), 3) * swerveDrive.getMaximumChassisAngularVelocity(),
-          true,
-          false);
-    });
-  }
+public Command driveCommand(
+    DoubleSupplier translationX,
+    DoubleSupplier translationY,
+    DoubleSupplier angularRotationX) {
 
-  /**
-   * Command to drive the robot using translative values and heading as a
-   * setpoint.
-   *
-   * @param translationX Translation in the X direction. Cubed for smoother
-   *                     controls.
-   * @param translationY Translation in the Y direction. Cubed for smoother
-   *                     controls.
-   * @param headingX     Heading X to calculate angle of the joystick.
-   * @param headingY     Heading Y to calculate angle of the joystick.
-   * @return Drive command.
-   */
-  public Command driveCommand(DoubleSupplier translationX, DoubleSupplier translationY, DoubleSupplier headingX,
-      DoubleSupplier headingY) {
-    // swerveDrive.setHeadingCorrection(true); // Normally you would want heading
-    // correction for this kind of control.
-    return run(() -> {
+  SwerveInputStream driveStream = SwerveInputStream.of(
+          swerveDrive,
+          translationX,
+          translationY)
+      .withControllerRotationAxis(() -> Math.pow(angularRotationX.getAsDouble(), 3))
+      .withMaximumLinearVelocity(MetersPerSecond.of(4.5))      // Set your robot's max m/s
+      .withMaximumAngularVelocity(DegreesPerSecond.of(540)) // Set your robot's max deg/s
+      .withScaleTranslation(0.8)
+      .withAllianceRelativeControl();
 
-      Translation2d scaledInputs = SwerveMath.scaleTranslation(new Translation2d(translationX.getAsDouble(),
-          translationY.getAsDouble()), 0.8);
+  // SwerveInputStream outputs field-relative ChassisVelocities
+  return run(() -> swerveDrive.setFieldRelativeChassisSpeeds(driveStream.get()))
+      .withName("Field Oriented Drive");
+}
 
-      // Make the robot move
-      driveFieldOriented(swerveDrive.swerveController.getTargetSpeeds(scaledInputs.getX(), scaledInputs.getY(),
-          headingX.getAsDouble(),
-          headingY.getAsDouble(),
-          swerveDrive.getOdometryHeading().getRadians(),
-          swerveDrive.getMaximumChassisVelocity()));
-    });
-  }
-
+  
   /**
    * The primary method for controlling the drivebase. Takes a
    * {@link Translation2d} and a rotation rate, and
@@ -501,50 +478,51 @@ public void simulationPeriodic() {
    * @param fieldRelative Drive mode. True for field-relative, false for
    *                      robot-relative.
    */
-  public void drive(Translation2d translation, double rotation, boolean fieldRelative) {
-    swerveDrive.drive(translation,
-        rotation,
-        fieldRelative,
-        false); // Open loop is disabled since it shouldn't be used most of the time.
-  }
+public void drive(Translation2d translation, double rotation, boolean fieldRelative) {
+  ChassisVelocities speeds = new ChassisVelocities(
+      translation.getX(),
+      translation.getY(),
+      rotation);
 
-  /**
-   * Drive the robot given a chassis field oriented velocity.
-   *
-   * @param velocity Velocity according to the field.
-   */
-  public void driveFieldOriented(ChassisVelocities velocity) {
-    swerveDrive.driveFieldOriented(velocity);
+  if (fieldRelative) {
+    swerveDrive.setFieldRelativeChassisSpeeds(speeds);
+  } else {
+    swerveDrive.setRobotRelativeChassisSpeeds(speeds);
   }
+}
 
-  /**
-   * Drive the robot given a chassis field oriented velocity.
-   *
-   * @param velocity Velocity according to the field.
-   */
-  public Command driveFieldOriented(Supplier<ChassisVelocities> cs) {
-    return run(() -> {
-      swerveDrive.driveFieldOriented(cs.get());
-    });
-  }
+public void driveFieldOriented(ChassisVelocities velocity) {
+  swerveDrive.setFieldRelativeChassisSpeeds(velocity);
+}
+
+/**
+ * Drive the robot given a chassis field oriented velocity.
+ *
+ * @param cs Supplier of velocity according to the field.
+ */
+public Command driveFieldOriented(Supplier<ChassisVelocities> cs) {
+  return run(() -> {
+    swerveDrive.setFieldRelativeChassisSpeeds(cs.get());
+  });
+}
 
   /**
    * Drive according to the chassis robot oriented velocity.
    *
    * @param velocity Robot oriented {@link ChassisVelocities}
    */
-  public void drive(ChassisVelocities velocity) {
-    swerveDrive.drive(velocity);
-  }
+public void drive(ChassisVelocities velocity) {
+  swerveDrive.setRobotRelativeChassisSpeeds(velocity);
+}
 
-  /**
-   * Get the swerve drive kinematics object.
-   *
-   * @return {@link SwerveDriveKinematics} of the swerve drive.
-   */
-  public SwerveDriveKinematics getKinematics() {
-    return swerveDrive.kinematics;
-  }
+/**
+ * Get the swerve drive kinematics object.
+ *
+ * @return {@link SwerveDriveKinematics} of the swerve drive.
+ */
+public SwerveDriveKinematics getKinematics() {
+  return swerveDrive.getKinematics();
+}
 
   /**
    * Resets odometry to the given pose. Gyro angle and module positions do not
@@ -575,17 +553,17 @@ public void simulationPeriodic() {
    * @param chassisSpeeds Chassis Speeds to set.
    */
   public void setChassisVelocities(ChassisVelocities chassisSpeeds) {
-    swerveDrive.setChassisVelocities(chassisSpeeds);
-  }
+  swerveDrive.setRobotRelativeChassisSpeeds(chassisSpeeds);
+}
 
-  /**
-   * Post the trajectory to the field.
-   *
-   * @param trajectory The trajectory to post.
-   */
-  public void postTrajectory(Trajectory trajectory) {
-    swerveDrive.postTrajectory(trajectory);
-  }
+/**
+ * Post the trajectory to the field.
+ *
+ * @param trajectory The trajectory to post.
+ */
+public void postTrajectory(Trajectory trajectory) {
+  swerveDrive.getField2d().getObject("Trajectory").setTrajectory(trajectory);
+}
 
   /**
    * Resets the gyro angle to zero and resets odometry to the same position, but
@@ -626,9 +604,12 @@ public void simulationPeriodic() {
    *
    * @param brake True to set motors to brake mode, false for coast.
    */
-  public void setMotorBrake(boolean brake) {
-    swerveDrive.setMotorIdleMode(brake);
+public void setMotorBrake(boolean brake) {
+  MotorMode mode = brake ? MotorMode.BRAKE : MotorMode.COAST;
+  for (SwerveModule module : swerveDrive.getModules()) {
+   // module.getConfig().getDriveMotor().setIdleMode(mode);
   }
+}
 
   /**
    * Gets the current yaw angle of the robot, as reported by the swerve pose
@@ -653,15 +634,15 @@ public void simulationPeriodic() {
    * @param headingY Y joystick which controls the angle of the robot.
    * @return {@link ChassisVelocities} which can be sent to the Swerve Drive.
    */
-  public ChassisVelocities getTargetSpeeds(double xInput, double yInput, double headingX, double headingY) {
-    Translation2d scaledInputs = SwerveMath.cubeTranslation(new Translation2d(xInput, yInput));
-    return swerveDrive.swerveController.getTargetSpeeds(scaledInputs.getX(),
-        scaledInputs.getY(),
-        headingX,
-        headingY,
-        getHeading().getRadians(),
-        Constants.MAX_SPEED);
-  }
+  // public ChassisVelocities getTargetSpeeds(double xInput, double yInput, double headingX, double headingY) {
+  //   Translation2d scaledInputs = SwerveMath.cubeTranslation(new Translation2d(xInput, yInput));
+  //   return swerveDrive.swerveController.getTargetSpeeds(scaledInputs.getX(),
+  //       scaledInputs.getY(),
+  //       headingX,
+  //       headingY,
+  //       getHeading().getRadians(),
+  //       Constants.MAX_SPEED);
+  // }
 
   /**
    * Get the chassis speeds based on controller input of 1 joystick and one angle.
@@ -673,66 +654,36 @@ public void simulationPeriodic() {
    * @param angle  The angle in as a {@link Rotation2d}.
    * @return {@link ChassisVelocities} which can be sent to the Swerve Drive.
    */
-  public ChassisVelocities getTargetSpeeds(double xInput, double yInput, Rotation2d angle) {
-    Translation2d scaledInputs = SwerveMath.cubeTranslation(new Translation2d(xInput, yInput));
+  // public ChassisVelocities getTargetSpeeds(double xInput, double yInput, Rotation2d angle) {
+  //   Translation2d scaledInputs = SwerveMath.cubeTranslation(new Translation2d(xInput, yInput));
 
-    return swerveDrive.swerveController.getTargetSpeeds(scaledInputs.getX(),
-        scaledInputs.getY(),
-        angle.getRadians(),
-        getHeading().getRadians(),
-        Constants.MAX_SPEED);
-  }
+  //   return swerveDrive.swerveController.getTargetSpeeds(scaledInputs.getX(),
+  //       scaledInputs.getY(),
+  //       angle.getRadians(),
+  //       getHeading().getRadians(),
+  //       Constants.MAX_SPEED);
+  // }
 
-  /**
-   * Gets the current field-relative velocity (x, y and omega) of the robot
-   *
-   * @return A ChassisVelocities object of the current field-relative velocity
-   */
-  public ChassisVelocities getFieldVelocity() {
-    return swerveDrive.getFieldVelocity();
-  }
 
-  /**
-   * Gets the current velocity (x, y and omega) of the robot
-   *
-   * @return A {@link ChassisVelocities} object of the current velocity
-   */
-  public ChassisVelocities getRobotVelocity() {
-    return swerveDrive.getRobotVelocity();
-  }
-
-  /**
-   * Get the {@link SwerveController} in the swerve drive.
-   *
-   * @return {@link SwerveController} from the {@link SwerveDrive}.
-   */
-  public SwerveController getSwerveController() {
-    return swerveDrive.swerveController;
-  }
-
-  /**
-   * Get the {@link SwerveDriveConfiguration} object.
-   *
-   * @return The {@link SwerveDriveConfiguration} fpr the current drive.
-   */
-  public SwerveDriveConfiguration getSwerveDriveConfiguration() {
-    return swerveDrive.swerveDriveConfiguration;
-  }
+/**
+ * Gets the current robot-relative velocity (x, y and omega) of the robot.
+ *
+ * @return A {@link ChassisVelocities} object of the current robot-relative velocity.
+ */
+// public ChassisVelocities getRobotVelocity() {
+//   SwerveModule[] modules = swerveDrive.getModules();
+//   SwerveModuleVelocity[] states = new SwerveModuleVelocity[modules.length];
+//   for (int i = 0; i < modules.length; i++) {
+//     states[i] = modules[i].getState();
+//   }
+//   return swerveDrive.getKinematics().toChassisSpeeds(states);
+// }
 
   /**
    * Lock the swerve drive to prevent it from moving.
    */
   public void lock() {
     swerveDrive.lockPose();
-  }
-
-  /**
-   * Gets the current pitch angle of the robot, as reported by the imu.
-   *
-   * @return The heading as a {@link Rotation2d} angle
-   */
-  public Rotation2d getPitch() {
-    return swerveDrive.getPitch();
   }
 
   /**
@@ -751,45 +702,4 @@ public void simulationPeriodic() {
     return swerveDrive;
   }
 
-  // 1781 Extras
-
-  public Command driveWithAimBot(Supplier<ChassisVelocities> initialChassisVelocities) {
-    return run(() -> {
-      this.initialChassisVelocities = initialChassisVelocities.get();
-      swerveDrive.driveFieldOriented(finalChassisVelocities);
-    });
-  }
-
-  public ChassisVelocities driveWithAimbot() {
-
-    if (initialChassisVelocities == null) {
-      return new ChassisVelocities();
-    }
-    // Get target angle position
-    Pose2d hubPose = new Pose2d(isRedAlliance() ? 11.917 : 4.623, 4.030, Rotation2d.kZero); // FROM PATHHUBCALCULATIONS
-    Translation2d robotToHubVector = hubPose.getTranslation().minus(getPose().getTranslation());
-    Rotation2d targetAngle = new Rotation2d(Math.atan2(robotToHubVector.getY(), robotToHubVector.getX()));
-    
-    double angularVelocity = swerveDrive.swerveController
-        .headingCalculate(swerveDrive.getOdometryHeading().getRadians(), targetAngle.getRadians());
-    ChassisVelocities finalChassisVelocities = new ChassisVelocities(initialChassisVelocities.vx,
-       initialChassisVelocities.vy, angularVelocity);
-    
-    // // Compensate for velocity
-    // Translation2d compensateForVelocity = new Translation2d(getRobotVelocity().vx, getRobotVelocity().vy).times(fuelTimeOfFlight);
-    // //robotToHubVector = robotToHubVector.minus(compensateForVelocity);
-    // Rotation2d targetAngle = new Rotation2d(robotToHubVector.getX(), robotToHubVector.getY());
-    // // Final calculation
-
-
-    //TELEMETRY
-    Logger.recordOutput(getName() + "/hubPose", hubPose);
-    Logger.recordOutput(getName() + "/robotToHubVector", robotToHubVector);
-    // Logger.recordOutput(getName() + "/compensateForVelocity", compensateForVelocity);
-    Logger.recordOutput(getName() + "/targetAngle", targetAngle.getDegrees());
-    Logger.recordOutput(getName() + "/angularVelocity", angularVelocity);
-    Logger.recordOutput(getName() + "/finalChassisVelocities", finalChassisVelocities);
-
-    return finalChassisVelocities;
-  }
 }

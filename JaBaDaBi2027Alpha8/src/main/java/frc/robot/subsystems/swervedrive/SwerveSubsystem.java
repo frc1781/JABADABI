@@ -18,6 +18,7 @@ import com.pathplanner.lib.util.DriveFeedforwards;
 import com.pathplanner.lib.util.swerve.SwerveSetpoint;
 import com.pathplanner.lib.util.swerve.SwerveSetpointGenerator;
 import org.wpilib.math.controller.SimpleMotorFeedforward;
+import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
@@ -55,8 +56,13 @@ import yams.commands2.config.SmartMotorControllerConfig;
 import yams.commands2.config.SwerveDriveConfig;
 import yams.commands2.swerve.SwerveDrive;
 import yams.commands2.swerve.SwerveInputStream;
+import yams.core.mechanisms.swerve.SwerveModule;
 import yams.core.telemetry.enums.TelemetryVerbosity;
 
+  // Required 2027 Imports
+import static org.wpilib.units.Units.Meters;
+import static org.wpilib.units.Units.MetersPerSecond;
+import static org.wpilib.units.Units.RotationsPerSecond;
 
 public class SwerveSubsystem extends SubsystemBase {
   private final SwerveDrive swerveDrive;
@@ -72,41 +78,75 @@ public class SwerveSubsystem extends SubsystemBase {
    *
    * @param directory Directory of swerve drive config files.
    */
-  public SwerveSubsystem(File directory) {
-    boolean blueAlliance = true;
-    Pose2d startingPose = blueAlliance
-        ? new Pose2d(new Translation2d(Meter.of(1.2), Meter.of(7.0)), Rotation2d.fromDegrees(-55.0))
-        : new Pose2d(new Translation2d(Meter.of(16.3), Meter.of(1.0)), Rotation2d.fromDegrees(125.0));
-    SwerveDriveTelemetry.verbosity = TelemetryVerbosity.HIGH;
-    try {
-      swerveDrive = new SwerveParser(directory).createSwerveDrive(Constants.MAX_SPEED, startingPose);
-      // Alternative method if you don't want to supply the conversion factor via JSON
-      // files.
-      // swerveDrive = new SwerveParser(directory).createSwerveDrive(maximumSpeed,
-      // angleConversionFactor, driveConversionFactor);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
-    swerveDrive.setHeadingCorrection(false); // Heading correction should only be used while controlling the robot via
-                                             // angle.
-    swerveDrive.setCosineCompensator(false); // !SwerveDriveTelemetry.isSimulation); // Disables cosine compensation for
-                                             // simulations since it causes discrepancies not seen in real life.
-    swerveDrive.setAngularVelocityCompensation(true, true, 0.1); // Correct for skew that gets worse as angular velocity
-                                                                 // increases. Start with a coefficient of 0.1.
-    swerveDrive.setModuleEncoderAutoSynchronize(false, 1); // Enable if you want to resynchronize your absolute encoders
-                                                           // and motor encoders periodically when they are not moving.
-    // swerveDrive.pushOffsetsToEncoders(); // Set the absolute encoder to be used
-    // over the internal encoder and push the offsets onto it. Throws warning if not
-    // possible
-    if (visionDriveTest) {
-      setupVision();
-      // Stop the odometry thread if we are using vision that way we can synchronize
-      // updates better.
-      swerveDrive.stopOdometryThread();
-    }
-    setupPathPlanner();
-    // RobotModeTriggers.autonomous().onTrue(Commands.runOnce(this::zeroGyroWithAlliance));
+  // public SwerveSubsystem(File directory) {
+  //   boolean blueAlliance = true;
+  //   Pose2d startingPose = blueAlliance
+  //       ? new Pose2d(new Translation2d(Meter.of(1.2), Meter.of(7.0)), Rotation2d.fromDegrees(-55.0))
+  //       : new Pose2d(new Translation2d(Meter.of(16.3), Meter.of(1.0)), Rotation2d.fromDegrees(125.0));
+  //   SwerveDriveTelemetry.verbosity = TelemetryVerbosity.HIGH;
+  //   try {
+  //     swerveDrive = new SwerveParser(directory).createSwerveDrive(Constants.MAX_SPEED, startingPose);
+  //     // Alternative method if you don't want to supply the conversion factor via JSON
+  //     // files.
+  //     // swerveDrive = new SwerveParser(directory).createSwerveDrive(maximumSpeed,
+  //     // angleConversionFactor, driveConversionFactor);
+  //   } catch (Exception e) {
+  //     throw new RuntimeException(e);
+  //   }
+  //   swerveDrive.setHeadingCorrection(false); // Heading correction should only be used while controlling the robot via
+  //                                            // angle.
+  //   swerveDrive.setCosineCompensator(false); // !SwerveDriveTelemetry.isSimulation); // Disables cosine compensation for
+  //                                            // simulations since it causes discrepancies not seen in real life.
+  //   swerveDrive.setAngularVelocityCompensation(true, true, 0.1); // Correct for skew that gets worse as angular velocity
+  //                                                                // increases. Start with a coefficient of 0.1.
+  //   swerveDrive.setModuleEncoderAutoSynchronize(false, 1); // Enable if you want to resynchronize your absolute encoders
+  //                                                          // and motor encoders periodically when they are not moving.
+  //   // swerveDrive.pushOffsetsToEncoders(); // Set the absolute encoder to be used
+  //   // over the internal encoder and push the offsets onto it. Throws warning if not
+  //   // possible
+  //   if (visionDriveTest) {
+  //     setupVision();
+  //     // Stop the odometry thread if we are using vision that way we can synchronize
+  //     // updates better.
+  //     swerveDrive.stopOdometryThread();
+  //   }
+  //   setupPathPlanner();
+  //   // RobotModeTriggers.autonomous().onTrue(Commands.runOnce(this::zeroGyroWithAlliance));
+  // }
+
+
+
+public SwerveSubsystem(File directory) {
+  boolean blueAlliance = true;
+  Pose2d startingPose = blueAlliance
+      ? new Pose2d(new Translation2d(Meters.of(1.2), Meters.of(7.0)), Rotation2d.fromDegrees(-55.0))
+      : new Pose2d(new Translation2d(Meters.of(16.3), Meters.of(1.0)), Rotation2d.fromDegrees(125.0));
+
+  SwerveDriveConfig cfg = new SwerveDriveConfig()
+      .withSubsystem(this)
+      .withStartingPose(startingPose)
+      .withMaximumChassisSpeed(
+          MetersPerSecond.of(Constants.MAX_SPEED),
+          RotationsPerSecond.of(1.5)) // Replace 1.5 with your max angular speed
+      .withTranslationController(new PIDController(5, 0, 0))
+      .withRotationController(new PIDController(5, 0, 0))
+      .withGyroAngularVelocityScaleFactor(0.1) // Replaces setAngularVelocityCompensation(..., 0.1)
+      .withTelemetry("swerve", TelemetryVerbosity.HIGH);
+
+  swerveDrive = SwerveParser.createSwerveDrive(directory, cfg);
+
+  // Cosine compensation is now set in swervedrive.json ("cosineCompensation": false)
+  // or per-module at runtime like this:
+  for (SwerveModule module : swerveDrive.getModules()) {
+    module.getConfig().withCosineCompensation(false);
   }
+
+  if (visionDriveTest) {
+    setupVision();
+  }
+  setupPathPlanner();
+}
+
 
   /**
    * Construct the swerve drive.
